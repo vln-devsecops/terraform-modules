@@ -85,6 +85,107 @@ run "require_jwt_sets_jwt_env_vars" {
     condition     = one(aws_lambda_function.this.environment).variables["JWT_FORWARD_CLAIMS"] == "tenantId,permissions"
     error_message = "JWT_FORWARD_CLAIMS must be a comma-joined list of jwt_forward_claims."
   }
+
+  assert {
+    condition     = one(aws_lambda_function.this.environment).variables["JWT_TOKEN_USE"] == "access"
+    error_message = "JWT_TOKEN_USE must default to \"access\", so ID tokens are refused."
+  }
+
+  assert {
+    condition     = !contains(keys(one(aws_lambda_function.this.environment).variables), "JWT_ALGORITHMS")
+    error_message = "JWT_ALGORITHMS must be left unset by default, so the authorizer's own RS256 default applies."
+  }
+}
+
+run "token_use_not_set_without_require_jwt" {
+  command = plan
+
+  variables {
+    name = "myapp-prod-auth-api"
+  }
+
+  assert {
+    condition     = !contains(keys(one(aws_lambda_function.this.environment).variables), "JWT_TOKEN_USE")
+    error_message = "JWT_TOKEN_USE must not be set when require_jwt is false."
+  }
+}
+
+run "null_token_use_disables_the_check" {
+  command = plan
+
+  variables {
+    name           = "myapp-prod-admin-api"
+    require_jwt    = true
+    jwt_issuer_url = "https://issuer.example.com"
+    jwt_audience   = "client-id-123"
+    jwt_token_use  = null
+  }
+
+  assert {
+    condition     = !contains(keys(one(aws_lambda_function.this.environment).variables), "JWT_TOKEN_USE")
+    error_message = "JWT_TOKEN_USE must not be set when jwt_token_use is null."
+  }
+}
+
+run "jwt_algorithms_are_comma_joined" {
+  command = plan
+
+  variables {
+    name           = "myapp-prod-admin-api"
+    require_jwt    = true
+    jwt_issuer_url = "https://cognito-idp.eu-west-1.amazonaws.com/eu-west-1_example"
+    jwt_audience   = "client-id-123"
+    jwt_algorithms = ["RS256", "ES256"]
+  }
+
+  assert {
+    condition     = one(aws_lambda_function.this.environment).variables["JWT_ALGORITHMS"] == "RS256,ES256"
+    error_message = "JWT_ALGORITHMS must be a comma-joined list of jwt_algorithms."
+  }
+}
+
+run "rejects_an_empty_token_use" {
+  command = plan
+
+  variables {
+    name          = "myapp-prod-admin-api"
+    jwt_token_use = ""
+  }
+
+  expect_failures = [var.jwt_token_use]
+}
+
+run "rejects_a_symmetric_algorithm" {
+  command = plan
+
+  variables {
+    name           = "myapp-prod-admin-api"
+    jwt_algorithms = ["RS256", "HS256"]
+  }
+
+  expect_failures = [var.jwt_algorithms]
+}
+
+run "rejects_alg_none" {
+  command = plan
+
+  variables {
+    name           = "myapp-prod-admin-api"
+    jwt_algorithms = ["none"]
+  }
+
+  expect_failures = [var.jwt_algorithms]
+}
+
+run "rejects_an_empty_algorithm_list" {
+  command = plan
+
+  variables {
+    name           = "myapp-prod-admin-api"
+    jwt_algorithms = []
+  }
+
+  expect_failures = [var.jwt_algorithms]
 }
 
 run "outputs_expose_authorizer_wiring" {
