@@ -125,6 +125,12 @@ resource "aws_lambda_function" "this" {
         JWT_ISSUER_URL     = var.jwt_issuer_url
         JWT_AUDIENCE       = var.jwt_audience
         JWT_FORWARD_CLAIMS = join(",", var.jwt_forward_claims)
+      } : {},
+      var.require_jwt && var.jwt_token_use != null ? {
+        JWT_TOKEN_USE = var.jwt_token_use
+      } : {},
+      var.require_jwt && var.jwt_algorithms != null ? {
+        JWT_ALGORITHMS = join(",", var.jwt_algorithms)
       } : {}
     )
   }

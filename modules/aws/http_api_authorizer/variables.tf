@@ -27,6 +27,38 @@ variable "jwt_forward_claims" {
   default     = []
 }
 
+# Defaults to "access" because a Cognito-issued ID token (and so a Vlinder
+# Auth one) is signed with the same key and carries the same iss and aud as
+# an access token, plus every privilege the user holds, held ones included:
+# without this check the authorizer can't tell the two apart. Set it to null
+# for an issuer that sends no token_use claim.
+variable "jwt_token_use" {
+  description = "Expected token_use claim, passed to the authorizer as JWT_TOKEN_USE. Defaults to \"access\", so ID tokens are refused. Null disables the check, for issuers that send no token_use claim. Only used when require_jwt is true."
+  type        = string
+  default     = "access"
+
+  validation {
+    condition     = var.jwt_token_use == null ? true : length(var.jwt_token_use) > 0
+    error_message = "jwt_token_use must be null or a non-empty string."
+  }
+}
+
+variable "jwt_algorithms" {
+  description = "JWS signing algorithms the authorizer accepts, passed as JWT_ALGORITHMS. Null (default) leaves the authorizer's own default, RS256. Only asymmetric algorithms are allowed. Only used when require_jwt is true."
+  type        = list(string)
+  default     = null
+
+  validation {
+    # A conditional, not ||: Terraform evaluates both sides of ||, and
+    # length(null) is an error.
+    condition = var.jwt_algorithms == null ? true : (
+      length(var.jwt_algorithms) > 0 &&
+      alltrue([for algorithm in var.jwt_algorithms : lower(algorithm) != "none" && !startswith(lower(algorithm), "hs")])
+    )
+    error_message = "jwt_algorithms must be null or a non-empty list with no \"none\" and no HS* (symmetric) algorithm."
+  }
+}
+
 variable "timeout" {
   description = "Timeout in seconds for the authorizer Lambda."
   type        = number

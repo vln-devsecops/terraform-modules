@@ -85,6 +85,10 @@ For an origin-check-only authorizer (no JWT -- e.g. a public API you still want 
 
 See `variables.tf`. Only `name` is required; `require_jwt` defaults to `false` (origin-check only). `jwt_issuer_url`/`jwt_audience` are required when `require_jwt = true` -- this isn't enforced by a Terraform validation block, but the Lambda itself fails clearly (`Missing required environment variable: JWT_ISSUER_URL`) if they're left unset while `require_jwt` is true.
 
+`jwt_token_use` (string, default `"access"`) becomes the authorizer's `JWT_TOKEN_USE` and refuses any token whose `token_use` claim differs. Against Cognito, and so Vlinder Auth, that is what stops an ID token: it is signed with the same key and carries the same `iss` and `aud` as an access token, plus every privilege the user holds. Set it to `null` only for an issuer that sends no `token_use` claim. It needs `@vln-devsecops/http-api-authorizer-lambda` 1.1.1 or later; older versions ignore it.
+
+`jwt_algorithms` (list of strings, default `null`) becomes `JWT_ALGORITHMS`, the signing algorithms the authorizer accepts. Left null, the authorizer's own default applies: `RS256`. A validation block refuses an empty list, `none` and any `HS*` algorithm.
+
 `create_kms_policy` (bool, default `null`) controls whether the Lambda's IAM role gets an explicit `kms:Decrypt`/`kms:GenerateDataKey`/`kms:DescribeKey` grant on `kms_key_arn`. Left at its default, it infers the old behavior (grant iff `kms_key_arn` is set) -- but if your `kms_key_arn` is itself computed in the same apply as this module call (e.g. a CMK created alongside it, as `vlinder_auth` does), that inference can't be evaluated at plan time and Terraform errors out; pass `create_kms_policy = true` explicitly in that case, as in the example above. Without the grant, the Lambda still encrypts its environment variables under the CMK, but its execution role can't decrypt them, and the authorizer fails at invoke time with a KMS `AccessDenied` error -- so if you set `kms_key_arn`, you almost always want `create_kms_policy = true` too.
 
 ## Outputs
