@@ -37,6 +37,28 @@ variable "memory_size" {
   default     = 128
 }
 
+variable "architecture" {
+  description = "Instruction set of the Lambda function: x86_64 or arm64."
+  type        = string
+  default     = "x86_64"
+
+  validation {
+    condition     = contains(["x86_64", "arm64"], var.architecture)
+    error_message = "architecture must be x86_64 or arm64."
+  }
+}
+
+variable "reserved_concurrent_executions" {
+  description = "Concurrent executions reserved for the function, which also caps it. -1 (the default) reserves none and leaves it uncapped; 0 stops all invocations."
+  type        = number
+  default     = -1
+
+  validation {
+    condition     = var.reserved_concurrent_executions >= -1 && floor(var.reserved_concurrent_executions) == var.reserved_concurrent_executions
+    error_message = "reserved_concurrent_executions must be a whole number, -1 or more."
+  }
+}
+
 variable "environment" {
   description = "Lambda environment variables."
   type        = map(string)

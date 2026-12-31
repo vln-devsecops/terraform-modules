@@ -111,6 +111,11 @@ run "doxchange_defaults_preserve_archive_and_runtime_contract" {
   }
 
   assert {
+    condition     = aws_lambda_function.this.architectures == tolist(["x86_64"]) && aws_lambda_function.this.reserved_concurrent_executions == -1
+    error_message = "Lambda should default to x86_64 with no reserved concurrency."
+  }
+
+  assert {
     condition     = output.role_name == "iam_for_lambda_origin-response_prod_${substr(md5("sampleapp"), 0, 8)}"
     error_message = "Lambda role naming changed unexpectedly."
   }
@@ -340,4 +345,62 @@ run "missing_archive_uses_echo_fallback_and_skips_s3_dependent_resources" {
     condition     = aws_lambda_function.this.publish == true
     error_message = "Fallback behavior should preserve the normal Lambda defaults."
   }
+}
+
+run "arm64_with_reserved_concurrency" {
+  command = plan
+
+  variables {
+    app_name                       = "sampleapp"
+    deployment_environment         = "dev"
+    function_name                  = "token-service"
+    source_bucket_arn              = "arn:aws:s3:::deployment-sampleapp"
+    source_bucket_id               = "deployment-sampleapp"
+    kms_key_policy_json            = jsonencode({ Version = "2012-10-17", Statement = [] })
+    runtime                        = "nodejs24.x"
+    architecture                   = "arm64"
+    reserved_concurrent_executions = 5
+  }
+
+  assert {
+    condition     = aws_lambda_function.this.architectures == tolist(["arm64"]) && aws_lambda_function.this.runtime == "nodejs24.x"
+    error_message = "The architecture and runtime given should be used."
+  }
+
+  assert {
+    condition     = aws_lambda_function.this.reserved_concurrent_executions == 5
+    error_message = "The reserved concurrency given should be used."
+  }
+}
+
+run "architecture_must_be_known" {
+  command = plan
+
+  variables {
+    app_name               = "sampleapp"
+    deployment_environment = "dev"
+    function_name          = "token-service"
+    source_bucket_arn      = "arn:aws:s3:::deployment-sampleapp"
+    source_bucket_id       = "deployment-sampleapp"
+    kms_key_policy_json    = jsonencode({ Version = "2012-10-17", Statement = [] })
+    architecture           = "aarch64"
+  }
+
+  expect_failures = [var.architecture]
+}
+
+run "reserved_concurrency_must_be_a_whole_number_from_minus_one" {
+  command = plan
+
+  variables {
+    app_name                       = "sampleapp"
+    deployment_environment         = "dev"
+    function_name                  = "token-service"
+    source_bucket_arn              = "arn:aws:s3:::deployment-sampleapp"
+    source_bucket_id               = "deployment-sampleapp"
+    kms_key_policy_json            = jsonencode({ Version = "2012-10-17", Statement = [] })
+    reserved_concurrent_executions = -2
+  }
+
+  expect_failures = [var.reserved_concurrent_executions]
 }

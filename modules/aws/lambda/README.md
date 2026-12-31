@@ -17,6 +17,8 @@ The shared contract keeps the cleaner `coppice` shape while preserving the `doxc
 | `runtime` | Lambda runtime. | `string` |
 | `timeout` | Lambda timeout in seconds. | `number` |
 | `memory_size` | Lambda memory size in MB. | `number` |
+| `architecture` | Instruction set of the function: `x86_64` (default) or `arm64`. | `string` |
+| `reserved_concurrent_executions` | Concurrent executions reserved for the function, which also caps it. `-1` (default) reserves none; `0` stops all invocations. | `number` |
 | `environment` | Lambda environment variables. | `map(string)` |
 | `kms_key_arn` | Optional existing KMS key ARN to use for Lambda encryption. | `string` |
 | `kms_key_policy_json` | Optional explicit KMS key policy JSON for the module-managed key. | `string` |

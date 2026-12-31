@@ -156,7 +156,7 @@ resource "aws_iam_role_policy_attachment" "additional" {
 }
 
 resource "aws_lambda_function" "this" {
-  # checkov:skip=CKV_AWS_115:Concurrent execution limit is caller-configurable, not enforced at module level
+  # checkov:skip=CKV_AWS_115:Concurrent execution limit is caller-configurable (reserved_concurrent_executions), not enforced at module level
   # checkov:skip=CKV_AWS_116:DLQ integration is caller-configurable, not wired at module level
   # checkov:skip=CKV_AWS_117:VPC attachment is caller-configurable, not enforced at module level
   # checkov:skip=CKV_AWS_272:Code signing is caller-configurable, not enforced at module level
@@ -167,6 +167,9 @@ resource "aws_lambda_function" "this" {
   timeout       = var.timeout
   memory_size   = var.memory_size
   publish       = var.publish
+  architectures = [var.architecture]
+
+  reserved_concurrent_executions = var.reserved_concurrent_executions
 
   filename          = local.lambda_filename
   s3_bucket         = local.lambda_s3_bucket
