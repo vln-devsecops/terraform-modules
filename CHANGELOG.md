@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/vln-devsecops/terraform-modules/compare/v1.2.4...v1.3.0) (2026-12-31)
+
+
+### Features
+
+* **http_api_authorizer:** refuse ID tokens by default, expose the algorithm allowlist ([#498](https://github.com/vln-devsecops/terraform-modules/issues/498)) ([c0c1dd1](https://github.com/vln-devsecops/terraform-modules/commit/c0c1dd1d6fb17298be1660bb5a5a95bc943d7c29))
+* **lambda:** architecture and reserved concurrency inputs ([#500](https://github.com/vln-devsecops/terraform-modules/issues/500)) ([9d7e43d](https://github.com/vln-devsecops/terraform-modules/commit/9d7e43d51ab88f9c40cbb9aeb55dfacd45fd1a95))
+
 ## [1.2.4](https://github.com/vln-devsecops/terraform-modules/compare/v1.2.3...v1.2.4) (2026-10-09)
 
 
